@@ -77,21 +77,84 @@
 
 @media print {
   @page {
-    size: A4 portrait;
-    margin: 8mm;
+    size: A4 landscape;
+    margin: 5mm;
   }
 
+  html,
   body {
+    margin: 0 !important;
+    padding: 0 !important;
     background: #ffffff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .print-reset-shell {
+    min-height: auto !important;
+    display: block !important;
+    background: #ffffff !important;
+  }
+
+  main {
+    max-width: none !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 
   .no-print {
     display: none !important;
   }
 
+  .print-kartu-pages {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .print-kartu-sheet {
+    display: grid !important;
+    grid-template-columns: repeat(4, 64mm) !important;
+    grid-template-rows: repeat(2, 96mm) !important;
+    column-gap: 5mm !important;
+    row-gap: 4mm !important;
+    justify-content: center !important;
+    align-content: start !important;
+    width: 100% !important;
+    height: 196mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+    break-after: page;
+    page-break-after: always;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-kartu-sheet:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .print-kartu-slot {
+    width: 64mm !important;
+    height: 96mm !important;
+    position: relative !important;
+    overflow: hidden !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-kartu-slot .id-card-b2 {
+    transform: scale(1.06667);
+    transform-origin: top left;
+    box-shadow: none !important;
+  }
+
   .print-grid {
-    display: flex !important;
-    flex-wrap: wrap !important;
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
     gap: 4mm !important;
   }
 

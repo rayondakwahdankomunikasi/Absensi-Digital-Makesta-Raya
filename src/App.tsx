@@ -77,7 +77,7 @@ function AppShell() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-canvas text-ink">
+    <div className="print-reset-shell min-h-screen flex flex-col bg-canvas text-ink">
       {/* Clean 3-zone Top Navigation Bar */}
       <header className="no-print sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-8 px-4 py-3.5 sm:px-6">

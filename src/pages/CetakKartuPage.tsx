@@ -21,6 +21,14 @@ export function CetakKartuPage() {
     [list, selected]
   );
 
+  const printSheets = useMemo(() => {
+    const sheets: typeof exportTargets[] = [];
+    for (let i = 0; i < exportTargets.length; i += 8) {
+      sheets.push(exportTargets.slice(i, i + 8));
+    }
+    return sheets;
+  }, [exportTargets]);
+
   if (!user || !isCommittee) {
     return (
       <div className="mx-auto max-w-md rounded-xl border border-line bg-surface p-6 text-center">
@@ -42,7 +50,7 @@ export function CetakKartuPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 print:space-y-0">
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">
@@ -52,6 +60,9 @@ export function CetakKartuPage() {
             {selected.size > 0
               ? `${exportTargets.length} kartu dipilih`
               : `${list.length} kartu siap cetak`}
+            {exportTargets.length > 0
+              ? ` · A4 Landscape (${printSheets.length} halaman, maks. 8 kartu/halaman)`
+              : ''}
           </p>
         </div>
 
@@ -105,16 +116,12 @@ export function CetakKartuPage() {
           </p>
         </div>
       ) : (
-        <div className="print-grid flex flex-wrap justify-center gap-5 sm:justify-start">
-          {list.map((p) => {
-            const isChecked = selected.has(p.code);
-            return (
-              <div
-                key={p.code}
-                className={`relative w-[60mm] ${
-                  selected.size > 0 && !isChecked ? 'print:hidden' : ''
-                }`}
-              >
+        <>
+          <div className="print:hidden flex flex-wrap justify-center gap-5 sm:justify-start">
+            {list.map((p) => {
+              const isChecked = selected.has(p.code);
+              return (
+                <div key={p.code} className="relative w-[60mm]">
                 <input
                   type="checkbox"
                   checked={isChecked}
@@ -149,7 +156,20 @@ export function CetakKartuPage() {
               </div>
             );
           })}
-        </div>
+          </div>
+
+          <div className="print-kartu-pages hidden print:block">
+            {printSheets.map((sheet, sheetIdx) => (
+              <div key={sheetIdx} className="print-kartu-sheet">
+                {sheet.map((p) => (
+                  <div key={p.code} className="print-kartu-slot">
+                    <IdCard participant={p} />
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );
