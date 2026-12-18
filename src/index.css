@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-soft: var(--brand-soft);
+  --color-leaf: var(--leaf);
+  --color-gold: var(--gold);
+  --color-danger: var(--danger);
+}
+
+:root {
+  --canvas: #f5f9f7;
+  --surface: #ffffff;
+  --surface-muted: #edf3f0;
+  --ink: #122922;
+  --ink-muted: #4a635b;
+  --line: #d6e2dd;
+  --brand: #116b4f;
+  --brand-deep: #0b4a36;
+  --brand-soft: #e3f2ec;
+  --leaf: #22a06b;
+  --gold: #d4a843;
+  --danger: #dc2626;
+}
+
+@layer base {
+  html {
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.bg-hero-makesta {
+  background-image: linear-gradient(135deg, #0b4231 0%, #116b4f 58%, #1d8a64 100%);
+}
+
+.pattern-dots-subtle {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.id-card-b2 {
+  width: 60mm;
+  height: 90mm;
+  box-sizing: border-box;
+}
+
+.id-card-name {
+  font-size: 11px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 8mm;
+  }
+
+  body {
+    background: #ffffff !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-grid {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 4mm !important;
+  }
+
+  .id-card-b2 {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: none !important;
+  }
+
+  .qr-tile-print {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

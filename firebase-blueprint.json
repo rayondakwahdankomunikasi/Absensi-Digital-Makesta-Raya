@@ -1,0 +1,260 @@
+{
+  "entities": {
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Role assignment document for admin and panitia users.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Verified Google account email or synthetic username@makesta.local."
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "pattern": "^[a-z0-9._-]+$",
+          "description": "Optional login username for committee accounts."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display name of the committee member or admin."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "panitia"],
+          "description": "Access control role."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the role was created."
+        }
+      },
+      "required": ["email", "displayName", "role", "createdAt"]
+    },
+    "EventSettings": {
+      "title": "EventSettings",
+      "description": "Global active session and committee day settings for Makesta Raya.",
+      "type": "object",
+      "properties": {
+        "activeSessionId": {
+          "type": "number",
+          "description": "Active session ID for peserta check-in (1-9)."
+        },
+        "activeDay": {
+          "type": "number",
+          "description": "Active day for panitia check-in (1-2)."
+        },
+        "eventTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display title of the event."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last settings change."
+        }
+      },
+      "required": ["activeSessionId", "activeDay", "eventTitle", "updatedAt"]
+    },
+    "SessionItem": {
+      "title": "SessionItem",
+      "description": "One of the 9 Makesta Raya curriculum sessions.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "number",
+          "description": "Session order number (1-9)."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Session title."
+        },
+        "schedule": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional schedule label such as Hari 1 · 09:00."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether this session is currently active for scanning."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["id", "name", "schedule", "isActive", "updatedAt"]
+    },
+    "Participant": {
+      "title": "Participant",
+      "description": "Public badge record for a Makesta Raya participant (peserta) or committee member (panitia). Contains no private PII such as email, phone, or home address.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9-]+$",
+          "description": "Unique QR badge code, e.g. MKS-AB12CD. Also used as document ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Full name displayed on badge."
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["L", "P"],
+          "description": "L for IPNU (Putra), P for IPPNU (Putri)."
+        },
+        "origin": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "PAC / Ranting / Komisariat origin."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["peserta", "panitia"],
+          "description": "Whether the person is a participant or committee member."
+        },
+        "position": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Committee position/division (used when kind is panitia)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of registration."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID of the admin or panitia who registered this badge."
+        }
+      },
+      "required": ["code", "name", "gender", "origin", "kind", "position", "createdAt", "createdBy"]
+    },
+    "SessionAttendance": {
+      "title": "SessionAttendance",
+      "description": "Immutable check-in record for a peserta in a specific session (doc ID: CODE_SESSIONID).",
+      "type": "object",
+      "properties": {
+        "participantCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9-]+$",
+          "description": "Participant badge code."
+        },
+        "participantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Snapshot of participant name at check-in."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["peserta"],
+          "description": "Always peserta."
+        },
+        "sessionId": {
+          "type": "number",
+          "description": "Session number (1-9)."
+        },
+        "checkedInAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of check-in."
+        },
+        "recordedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID of scanner operator or 'self-scan'."
+        }
+      },
+      "required": ["participantCode", "participantName", "kind", "sessionId", "checkedInAt", "recordedBy"]
+    },
+    "DayAttendance": {
+      "title": "DayAttendance",
+      "description": "Immutable daily check-in record for a panitia member (doc ID: CODE_H{day}).",
+      "type": "object",
+      "properties": {
+        "participantCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9-]+$",
+          "description": "Committee badge code."
+        },
+        "participantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Snapshot of committee member name at check-in."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["panitia"],
+          "description": "Always panitia."
+        },
+        "day": {
+          "type": "number",
+          "description": "Event day number (1-2)."
+        },
+        "checkedInAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of check-in."
+        },
+        "recordedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID of scanner operator or 'self-scan'."
+        }
+      },
+      "required": ["participantCode", "participantName", "kind", "day", "checkedInAt", "recordedBy"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Role documents granting admin or panitia privileges."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/EventSettings" },
+      "description": "Global event settings document (document ID: 'event')."
+    },
+    "/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/SessionItem" },
+      "description": "Curriculum sessions (document IDs: '1' to '9')."
+    },
+    "/participants/{participantCode}": {
+      "schema": { "$ref": "#/entities/Participant" },
+      "description": "Public badge directory for peserta and panitia keyed by QR code."
+    },
+    "/sessionAttendance/{attId}": {
+      "schema": { "$ref": "#/entities/SessionAttendance" },
+      "description": "Session attendance check-in records keyed by CODE_SESSIONID."
+    },
+    "/dayAttendance/{attId}": {
+      "schema": { "$ref": "#/entities/DayAttendance" },
+      "description": "Daily committee attendance check-in records keyed by CODE_H{day}."
+    }
+  }
+}

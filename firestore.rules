@@ -1,0 +1,237 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Shared Primitives ----------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidParticipantCode(code) {
+      return code is string && code.size() >= 4 && code.size() <= 32 && code.matches('^[A-Z0-9-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'rayondakom2025@gmail.com';
+    }
+
+    function hasRoleDoc() {
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        hasRoleDoc() &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'admin'
+      );
+    }
+
+    function isCommittee() {
+      return isBootstrappedAdmin() || hasRoleDoc();
+    }
+
+    // ---------- Entity Validators ----------
+    function isValidAdminRole(data) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'username', 'displayName', 'role', 'createdAt']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        (!('username' in data) || (
+          data.username is string &&
+          data.username.size() >= 3 &&
+          data.username.size() <= 40 &&
+          data.username.matches('^[a-z0-9._-]+$')
+        )) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        (data.role == 'admin' || data.role == 'panitia') &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidEventSettings(data) {
+      return data.keys().hasAll(['activeSessionId', 'activeDay', 'eventTitle', 'updatedAt']) &&
+        data.keys().hasOnly(['activeSessionId', 'activeDay', 'eventTitle', 'updatedAt']) &&
+        data.activeSessionId is int && data.activeSessionId >= 1 && data.activeSessionId <= 9 &&
+        data.activeDay is int && data.activeDay >= 1 && data.activeDay <= 2 &&
+        data.eventTitle is string && data.eventTitle.size() >= 1 && data.eventTitle.size() <= 120 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSessionItem(data) {
+      return data.keys().hasAll(['id', 'name', 'schedule', 'isActive', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'name', 'schedule', 'isActive', 'updatedAt']) &&
+        data.id is int && data.id >= 1 && data.id <= 9 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.schedule is string && data.schedule.size() <= 80 &&
+        data.isActive is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidParticipant(data) {
+      return data.keys().hasAll(['code', 'name', 'gender', 'origin', 'kind', 'position', 'createdAt', 'createdBy']) &&
+        data.keys().hasOnly(['code', 'name', 'gender', 'origin', 'kind', 'position', 'createdAt', 'createdBy']) &&
+        isValidParticipantCode(data.code) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        (data.gender == 'L' || data.gender == 'P') &&
+        data.origin is string && data.origin.size() <= 120 &&
+        (data.kind == 'peserta' || data.kind == 'panitia') &&
+        data.position is string && data.position.size() <= 120 &&
+        data.createdAt is timestamp &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128;
+    }
+
+    function isValidSessionAttendance(data) {
+      return data.keys().hasAll(['participantCode', 'participantName', 'kind', 'sessionId', 'checkedInAt', 'recordedBy']) &&
+        data.keys().hasOnly(['participantCode', 'participantName', 'kind', 'sessionId', 'checkedInAt', 'recordedBy']) &&
+        isValidParticipantCode(data.participantCode) &&
+        data.participantName is string && data.participantName.size() >= 1 && data.participantName.size() <= 120 &&
+        data.kind == 'peserta' &&
+        data.sessionId is int && data.sessionId >= 1 && data.sessionId <= 9 &&
+        data.checkedInAt is timestamp &&
+        data.recordedBy is string && data.recordedBy.size() >= 1 && data.recordedBy.size() <= 128;
+    }
+
+    function isValidDayAttendance(data) {
+      return data.keys().hasAll(['participantCode', 'participantName', 'kind', 'day', 'checkedInAt', 'recordedBy']) &&
+        data.keys().hasOnly(['participantCode', 'participantName', 'kind', 'day', 'checkedInAt', 'recordedBy']) &&
+        isValidParticipantCode(data.participantCode) &&
+        data.participantName is string && data.participantName.size() >= 1 && data.participantName.size() <= 120 &&
+        data.kind == 'panitia' &&
+        data.day is int && data.day >= 1 && data.day <= 2 &&
+        data.checkedInAt is timestamp &&
+        data.recordedBy is string && data.recordedBy.size() >= 1 && data.recordedBy.size() <= 128;
+    }
+
+    // ---------- /admins/{uid} ----------
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin() && request.query.limit <= 100;
+      allow create: if isValidId(uid) &&
+        isValidAdminRole(incoming()) &&
+        incoming().createdAt == request.time &&
+        isAdmin();
+      allow update: if isValidId(uid) &&
+        isValidAdminRole(incoming()) &&
+        isAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'username', 'displayName', 'role']);
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // ---------- /settings/{settingId} ----------
+    match /settings/{settingId} {
+      allow get: if settingId == 'event';
+      allow list: if false;
+      allow create: if settingId == 'event' &&
+        isValidEventSettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isCommittee();
+      allow update: if settingId == 'event' &&
+        isValidEventSettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isCommittee() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['activeSessionId', 'activeDay', 'eventTitle', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // ---------- /sessions/{sessionId} ----------
+    match /sessions/{sessionId} {
+      allow get: if isValidId(sessionId);
+      allow list: if request.query.limit <= 20;
+      allow create: if isValidId(sessionId) &&
+        isValidSessionItem(incoming()) &&
+        sessionId == string(incoming().id) &&
+        incoming().updatedAt == request.time &&
+        isCommittee();
+      allow update: if isValidId(sessionId) &&
+        isValidSessionItem(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().updatedAt == request.time &&
+        isCommittee() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'schedule', 'isActive', 'updatedAt']);
+      allow delete: if isValidId(sessionId) && isAdmin();
+    }
+
+    // ---------- /participants/{participantCode} (non-PII badge data) ----------
+    match /participants/{participantCode} {
+      allow get: if isValidParticipantCode(participantCode);
+      allow list: if request.query.limit <= 500;
+      allow create: if isValidParticipantCode(participantCode) &&
+        isSignedIn() &&
+        isValidParticipant(incoming()) &&
+        incoming().code == participantCode &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isCommittee();
+      allow update: if isValidParticipantCode(participantCode) &&
+        isValidParticipant(incoming()) &&
+        isCommittee() &&
+        incoming().code == existing().code &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'gender', 'origin', 'kind', 'position']);
+      allow delete: if isValidParticipantCode(participantCode) && isAdmin();
+    }
+
+    // ---------- /sessionAttendance/{attId} (CODE_SESSIONID) ----------
+    match /sessionAttendance/{attId} {
+      allow get: if isValidId(attId);
+      allow list: if request.query.limit <= 2000;
+      allow create: if isValidId(attId) &&
+        isValidSessionAttendance(incoming()) &&
+        attId == incoming().participantCode + '_' + string(incoming().sessionId) &&
+        incoming().checkedInAt == request.time &&
+        (
+          (!isSignedIn() && incoming().recordedBy == 'self-scan') ||
+          (isSignedIn() && (incoming().recordedBy == request.auth.uid || incoming().recordedBy == 'self-scan'))
+        ) &&
+        exists(/databases/$(database)/documents/participants/$(incoming().participantCode)) &&
+        get(/databases/$(database)/documents/participants/$(incoming().participantCode)).data.kind == 'peserta' &&
+        get(/databases/$(database)/documents/participants/$(incoming().participantCode)).data.name == incoming().participantName &&
+        exists(/databases/$(database)/documents/settings/event) &&
+        incoming().sessionId == get(/databases/$(database)/documents/settings/event).data.activeSessionId;
+      allow update: if false;
+      allow delete: if isValidId(attId) && isAdmin();
+    }
+
+    // ---------- /dayAttendance/{attId} (CODE_H{day}) ----------
+    match /dayAttendance/{attId} {
+      allow get: if isValidId(attId);
+      allow list: if request.query.limit <= 500;
+      allow create: if isValidId(attId) &&
+        isValidDayAttendance(incoming()) &&
+        attId == incoming().participantCode + '_H' + string(incoming().day) &&
+        incoming().checkedInAt == request.time &&
+        (
+          (!isSignedIn() && incoming().recordedBy == 'self-scan') ||
+          (isSignedIn() && (incoming().recordedBy == request.auth.uid || incoming().recordedBy == 'self-scan'))
+        ) &&
+        exists(/databases/$(database)/documents/participants/$(incoming().participantCode)) &&
+        get(/databases/$(database)/documents/participants/$(incoming().participantCode)).data.kind == 'panitia' &&
+        get(/databases/$(database)/documents/participants/$(incoming().participantCode)).data.name == incoming().participantName &&
+        exists(/databases/$(database)/documents/settings/event) &&
+        incoming().day == get(/databases/$(database)/documents/settings/event).data.activeDay;
+      allow update: if false;
+      allow delete: if isValidId(attId) && isAdmin();
+    }
+  }
+}

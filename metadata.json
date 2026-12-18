@@ -1,0 +1,6 @@
+{
+  "name": "Makesta Raya — PC IPNU IPPNU Majalengka",
+  "description": "Sistem absensi real-time, kartu peserta digital B2, scan QR, dan manajemen peserta Makesta Raya PC IPNU IPPNU Kabupaten Majalengka.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
