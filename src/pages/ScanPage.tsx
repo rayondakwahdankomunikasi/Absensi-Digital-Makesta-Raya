@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, CameraOff, CheckCircle2, Keyboard, XCircle } from 'lucide-react';
+import {
+  Camera,
+  CameraOff,
+  CheckCircle2,
+  Keyboard,
+  Volume2,
+  VolumeX,
+  XCircle,
+} from 'lucide-react';
 import { useMakesta, type CheckInResult } from '../context/MakestaContext';
 import { playErrorTone, playSuccessChime, primeAudio } from '../lib/audio';
 import { useToast } from '../components/Toast';
@@ -13,9 +21,15 @@ export function ScanPage() {
   const [submitting, setSubmitting] = useState(false);
   const [lastResult, setLastResult] = useState<CheckInResult | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [soundEnabled, setSoundEnabled] = useState(true);
 
   const scannerRef = useRef<{ stop: () => Promise<void>; clear?: () => void } | null>(null);
   const lockRef = useRef(false);
+  const soundEnabledRef = useRef(soundEnabled);
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
 
   const activeSession =
     sessions.find((s) => s.id === settings.activeSessionId) ??
@@ -29,10 +43,10 @@ export function ScanPage() {
       const result = await checkInByCode(code);
       setLastResult(result);
       if (result.ok) {
-        playSuccessChime();
+        if (soundEnabledRef.current) playSuccessChime();
         toast.success(result.message);
       } else {
-        playErrorTone();
+        if (soundEnabledRef.current) playErrorTone();
         toast.error(result.message);
       }
     } finally {
@@ -80,7 +94,10 @@ export function ScanPage() {
   }
 
   useEffect(() => {
+    const unlock = () => primeAudio();
+    document.addEventListener('pointerdown', unlock, { once: true });
     return () => {
+      document.removeEventListener('pointerdown', unlock);
       scannerRef.current?.stop().catch(() => {});
     };
   }, []);
@@ -144,6 +161,47 @@ export function ScanPage() {
             {scanning ? <CameraOff className="h-4 w-4" /> : <Camera className="h-4 w-4" />}
             {scanning ? 'Hentikan Kamera' : 'Mulai Scan QR'}
           </button>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+            <button
+              type="button"
+              onClick={() => {
+                primeAudio();
+                setSoundEnabled((prev) => !prev);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-md border border-line bg-canvas px-2.5 py-1.5 font-medium text-ink hover:bg-surface-muted transition-colors"
+            >
+              {soundEnabled ? (
+                <Volume2 className="h-3.5 w-3.5 text-brand" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5 text-ink-muted" />
+              )}
+              {soundEnabled ? 'Suara Aktif' : 'Suara Nonaktif'}
+            </button>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  primeAudio();
+                  playSuccessChime();
+                }}
+                className="rounded-md border border-line bg-surface px-2.5 py-1.5 font-medium text-brand hover:bg-brand-soft transition-colors"
+              >
+                Tes Berhasil
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  primeAudio();
+                  playErrorTone();
+                }}
+                className="rounded-md border border-line bg-surface px-2.5 py-1.5 font-medium text-danger hover:bg-red-50 transition-colors"
+              >
+                Tes Gagal
+              </button>
+            </div>
+          </div>
         </div>
       </section>
 
