@@ -70,7 +70,7 @@ service cloud.firestore {
     function isValidEventSettings(data) {
       return data.keys().hasAll(['activeSessionId', 'activeDay', 'eventTitle', 'updatedAt']) &&
         data.keys().hasOnly(['activeSessionId', 'activeDay', 'eventTitle', 'updatedAt']) &&
-        data.activeSessionId is int && data.activeSessionId >= 1 && data.activeSessionId <= 9 &&
+        data.activeSessionId is int && data.activeSessionId >= 1 && data.activeSessionId <= 10 &&
         data.activeDay is int && data.activeDay >= 1 && data.activeDay <= 2 &&
         data.eventTitle is string && data.eventTitle.size() >= 1 && data.eventTitle.size() <= 120 &&
         data.updatedAt is timestamp;
@@ -79,7 +79,7 @@ service cloud.firestore {
     function isValidSessionItem(data) {
       return data.keys().hasAll(['id', 'name', 'schedule', 'isActive', 'updatedAt']) &&
         data.keys().hasOnly(['id', 'name', 'schedule', 'isActive', 'updatedAt']) &&
-        data.id is int && data.id >= 1 && data.id <= 9 &&
+        data.id is int && data.id >= 1 && data.id <= 10 &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
         data.schedule is string && data.schedule.size() <= 80 &&
         data.isActive is bool &&
@@ -105,7 +105,7 @@ service cloud.firestore {
         isValidParticipantCode(data.participantCode) &&
         data.participantName is string && data.participantName.size() >= 1 && data.participantName.size() <= 120 &&
         data.kind == 'peserta' &&
-        data.sessionId is int && data.sessionId >= 1 && data.sessionId <= 9 &&
+        data.sessionId is int && data.sessionId >= 1 && data.sessionId <= 10 &&
         data.checkedInAt is timestamp &&
         data.recordedBy is string && data.recordedBy.size() >= 1 && data.recordedBy.size() <= 128;
     }
