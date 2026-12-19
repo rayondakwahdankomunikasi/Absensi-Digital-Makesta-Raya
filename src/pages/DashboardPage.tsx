@@ -126,7 +126,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
         <section className="rounded-xl border border-line bg-surface p-6 lg:col-span-2">
           <div className="flex items-baseline justify-between gap-4 border-b border-line pb-3.5">
             <h2 className="text-lg font-bold text-ink">Jadwal & Kehadiran Sesi</h2>
-            <span className="text-xs text-ink-muted tabular-nums">10 sesi materi</span>
+            <span className="text-xs text-ink-muted tabular-nums">11 sesi materi</span>
           </div>
 
           <ul className="mt-4 divide-y divide-line/60">

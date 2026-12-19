@@ -512,7 +512,7 @@ export function MakestaProvider({ children }: { children: React.ReactNode }) {
   const setActiveSession = useCallback(
     async (sessionId: number) => {
       if (!user) throw new Error('Silakan masuk sebagai admin/panitia.');
-      if (sessionId < 1 || sessionId > 10) return;
+      if (sessionId < 1 || sessionId > 11) return;
       try {
         const batch = writeBatch(db);
         batch.set(doc(db, 'settings', 'event'), {

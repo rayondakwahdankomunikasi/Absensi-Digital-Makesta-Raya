@@ -209,7 +209,7 @@ export function InputPage() {
           Asal: p.origin,
         };
         let total = 0;
-        for (let s = 1; s <= 10; s++) {
+        for (let s = 1; s <= 11; s++) {
           const present = sessionAtt.some(
             (a) => a.participantCode === p.code && a.sessionId === s
           );
@@ -254,7 +254,7 @@ export function InputPage() {
           <div>
             <p className="text-sm font-semibold text-ink">Inisialisasi Pengaturan Acara</p>
             <p className="text-xs text-ink-muted">
-              Simpan 10 sesi materi default dan pengaturan hari aktif ke database agar fitur Scan QR
+              Simpan 11 sesi materi default dan pengaturan hari aktif ke database agar fitur Scan QR
               aktif.
             </p>
           </div>
@@ -476,14 +476,14 @@ export function InputPage() {
                   <th className="py-2.5 pr-3 font-medium">Nama & Asal</th>
                   <th className="py-2.5 pr-3 font-medium">L/P</th>
                   <th className="py-2.5 pr-3 font-medium">
-                    {listKind === 'peserta' ? 'Sesi (1–10)' : 'Hari (1–2)'}
+                    {listKind === 'peserta' ? 'Sesi (1–11)' : 'Hari (1–2)'}
                   </th>
                   <th className="py-2.5 text-right font-medium">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line/60">
                 {filteredList.map((p) => {
-                  const totalSlots = p.kind === 'peserta' ? 10 : 2;
+                  const totalSlots = p.kind === 'peserta' ? 11 : 2;
                   return (
                     <tr key={p.code} className="hover:bg-canvas/70">
                       <td className="py-2.5 pr-3 font-mono font-medium text-brand whitespace-nowrap tabular-nums">
