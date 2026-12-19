@@ -4,6 +4,7 @@ import {
   CameraOff,
   CheckCircle2,
   Keyboard,
+  SwitchCamera,
   Volume2,
   VolumeX,
   XCircle,
@@ -22,6 +23,8 @@ export function ScanPage() {
   const [lastResult, setLastResult] = useState<CheckInResult | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
+  const [switchingCamera, setSwitchingCamera] = useState(false);
 
   const scannerRef = useRef<{ stop: () => Promise<void>; clear?: () => void } | null>(null);
   const lockRef = useRef(false);
@@ -57,40 +60,74 @@ export function ScanPage() {
     }
   }
 
-  async function startScanner() {
+  async function stopScanner() {
+    const active = scannerRef.current;
+    scannerRef.current = null;
+    if (active) {
+      try {
+        await active.stop();
+      } catch {
+        // already stopped
+      }
+      try {
+        active.clear?.();
+      } catch {
+        // ignore clear errors
+      }
+    }
+    setScanning(false);
+  }
+
+  async function startScanner(targetMode: 'environment' | 'user' = facingMode) {
     primeAudio();
     setCameraError(null);
+    setSwitchingCamera(true);
     try {
+      await stopScanner();
       const { Html5Qrcode } = await import('html5-qrcode');
       const instance = new Html5Qrcode('makesta-qr-reader');
       scannerRef.current = instance;
-      await instance.start(
-        { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 220, height: 220 } },
-        (decodedText) => {
-          void processCode(decodedText);
-        },
-        () => {}
-      );
+
+      const config = { fps: 10, qrbox: { width: 220, height: 220 } };
+      const onSuccess = (decodedText: string) => {
+        void processCode(decodedText);
+      };
+
+      try {
+        await instance.start({ facingMode: targetMode }, config, onSuccess, () => {});
+      } catch {
+        // Fallback: pick matching camera deviceId if facingMode constraint isn't supported
+        const devices = await Html5Qrcode.getCameras();
+        if (!devices.length) throw new Error('Tidak ada kamera yang terdeteksi.');
+        const matchRegex =
+          targetMode === 'user' ? /front|user|selfie|facetime|depan/i : /back|rear|environment|belakang/i;
+        const chosen = devices.find((d) => matchRegex.test(d.label)) ?? devices[0];
+        await instance.start(chosen.id, config, onSuccess, () => {});
+      }
+
+      setFacingMode(targetMode);
       setScanning(true);
     } catch (err) {
       console.error('Camera start failed:', err);
-      setScanning(false);
+      await stopScanner();
       setCameraError(
-        'Kamera tidak dapat diakses. Izinkan akses kamera di browser atau gunakan input kode manual di bawah.'
+        targetMode === 'user'
+          ? 'Kamera depan tidak dapat diakses. Izinkan akses kamera di browser atau gunakan input kode manual di bawah.'
+          : 'Kamera belakang tidak dapat diakses. Coba pilih Kamera Depan atau izinkan akses kamera di browser.'
       );
       toast.error('Kamera tidak dapat diakses.');
+    } finally {
+      setSwitchingCamera(false);
     }
   }
 
-  async function stopScanner() {
-    try {
-      await scannerRef.current?.stop();
-    } catch {
-      // already stopped
+  async function handleSelectCamera(mode: 'environment' | 'user') {
+    primeAudio();
+    if (mode === facingMode && !scanning) return;
+    setFacingMode(mode);
+    if (scanning) {
+      await startScanner(mode);
     }
-    scannerRef.current = null;
-    setScanning(false);
   }
 
   useEffect(() => {
@@ -130,7 +167,9 @@ export function ScanPage() {
         <div className="relative bg-canvas">
           <div
             id="makesta-qr-reader"
-            className="min-h-[280px] w-full overflow-hidden flex items-center justify-center"
+            className={`min-h-[280px] w-full overflow-hidden flex items-center justify-center ${
+              facingMode === 'user' ? '[&_video]:-scale-x-100' : ''
+            }`}
           />
           {!scanning && (
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
@@ -149,18 +188,65 @@ export function ScanPage() {
               {cameraError}
             </p>
           )}
-          <button
-            type="button"
-            onClick={() => void (scanning ? stopScanner() : startScanner())}
-            className={`inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold transition-colors ${
-              scanning
-                ? 'border border-line bg-surface text-ink hover:bg-surface-muted'
-                : 'bg-brand text-white hover:bg-brand-deep'
-            }`}
-          >
-            {scanning ? <CameraOff className="h-4 w-4" /> : <Camera className="h-4 w-4" />}
-            {scanning ? 'Hentikan Kamera' : 'Mulai Scan QR'}
-          </button>
+          <div className="grid grid-cols-2 gap-1 rounded-lg bg-surface-muted p-1">
+            {(
+              [
+                { value: 'environment', label: 'Kamera Belakang' },
+                { value: 'user', label: 'Kamera Depan' },
+              ] as const
+            ).map((cam) => {
+              const active = facingMode === cam.value;
+              return (
+                <button
+                  key={cam.value}
+                  type="button"
+                  disabled={switchingCamera}
+                  onClick={() => void handleSelectCamera(cam.value)}
+                  className={`rounded-md py-2 text-xs font-semibold transition-colors disabled:opacity-60 ${
+                    active
+                      ? 'bg-white text-brand shadow-xs'
+                      : 'text-ink-muted hover:text-ink'
+                  }`}
+                >
+                  {cam.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={switchingCamera}
+              onClick={() => void (scanning ? stopScanner() : startScanner(facingMode))}
+              className={`inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold transition-colors disabled:opacity-60 ${
+                scanning
+                  ? 'border border-line bg-surface text-ink hover:bg-surface-muted'
+                  : 'bg-brand text-white hover:bg-brand-deep'
+              }`}
+            >
+              {scanning ? <CameraOff className="h-4 w-4" /> : <Camera className="h-4 w-4" />}
+              {switchingCamera
+                ? 'Menyiapkan Kamera...'
+                : scanning
+                  ? 'Hentikan Kamera'
+                  : 'Mulai Scan QR'}
+            </button>
+            {scanning && (
+              <button
+                type="button"
+                disabled={switchingCamera}
+                onClick={() =>
+                  void handleSelectCamera(facingMode === 'environment' ? 'user' : 'environment')
+                }
+                aria-label="Ganti kamera depan atau belakang"
+                title="Ganti kamera"
+                className="inline-flex items-center justify-center rounded-lg border border-line bg-surface px-3.5 py-3 text-ink hover:bg-surface-muted transition-colors disabled:opacity-60 shrink-0"
+              >
+                <SwitchCamera className="h-4 w-4" />
+              </button>
+            )}
+          </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
             <button
